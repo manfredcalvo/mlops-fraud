@@ -1,0 +1,20 @@
+# Prepara el ambiente: esquema, volumen y datos sintéticos (idempotente).
+resources:
+  jobs:
+    data_setup:
+      name: "[fraude-${var.schema}] 00 - setup de datos"
+      description: Genera datos sintéticos de transacciones en ${var.catalog}.${var.schema}
+      tags:
+        proyecto: fraude
+        ambiente: ${var.schema}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: reset
+          default: "false"
+      tasks:
+        - task_key: setup_data
+          notebook_task:
+            notebook_path: ../notebooks/00_setup_y_datos.py

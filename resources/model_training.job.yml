@@ -1,0 +1,36 @@
+# Entrena y registra una nueva versión del modelo en UC.
+# La nueva versión dispara automáticamente el deployment job (model_deployment),
+# porque el notebook vincula el modelo con `deployment_job_id`.
+resources:
+  jobs:
+    model_training:
+      name: "[fraude-${var.schema}] 02 - entrenamiento"
+      tags:
+        proyecto: fraude
+        ambiente: ${var.schema}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: model_name
+          default: ${var.model_name}
+        - name: experiment_name
+          default: /Users/${workspace.current_user.userName}/fraud_mlops_${var.schema}
+        - name: deployment_job_id
+          default: ${resources.jobs.model_deployment.id}
+        - name: n_trials
+          default: "10"
+        - name: holdout_days
+          default: "14"
+        - name: git_sha
+          default: ${var.git_sha}
+      tasks:
+        - task_key: train
+          notebook_task:
+            notebook_path: ../notebooks/03_entrenamiento.py
+      schedule:
+        # Reentrenamiento programado (semanal); el reentrenamiento por drift lo dispara el job de monitoreo.
+        quartz_cron_expression: "0 0 6 ? * MON"
+        timezone_id: America/Bogota
+        pause_status: ${var.schedule_pause_status}

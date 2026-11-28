@@ -1,0 +1,6 @@
+numpy
+pandas
+scikit-learn
+pytest
+pyspark==3.5.*
+ruff

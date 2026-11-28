@@ -1,0 +1,20 @@
+[project]
+name = "fraud-mlops"
+version = "0.1.0"
+description = "Workshop MLOps en Databricks - detección de fraude"
+requires-python = ">=3.10"
+dependencies = ["numpy", "pandas"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pyspark==3.5.*", "scikit-learn", "ruff"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests/unit"]
+
+[tool.ruff]
+line-length = 130
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

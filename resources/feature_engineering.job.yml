@@ -1,0 +1,25 @@
+# Calcula features, actualiza las feature tables en UC y las publica en el online store.
+resources:
+  jobs:
+    feature_engineering:
+      name: "[fraude-${var.schema}] 01 - feature engineering"
+      tags:
+        proyecto: fraude
+        ambiente: ${var.schema}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: online_store_name
+          default: ${var.online_store_name}
+        - name: publish_online
+          default: "true"
+      tasks:
+        - task_key: compute_features
+          notebook_task:
+            notebook_path: ../notebooks/02_feature_engineering.py
+      schedule:
+        quartz_cron_expression: "0 0 5 * * ?"
+        timezone_id: America/Bogota
+        pause_status: ${var.schedule_pause_status}

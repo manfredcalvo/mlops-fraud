@@ -1,0 +1,19 @@
+# Cierra el canary: promueve el Challenger a Champion (100 % del tráfico) o hace rollback.
+resources:
+  jobs:
+    model_promotion:
+      name: "[fraude-${var.schema}] 04 - promoción / rollback"
+      tags:
+        proyecto: fraude
+        ambiente: ${var.schema}
+      parameters:
+        - name: model_name
+          default: ${var.catalog}.${var.schema}.${var.model_name}
+        - name: action
+          default: promote # promote | rollback
+        - name: deploy_endpoint
+          default: "true"
+      tasks:
+        - task_key: promote_or_rollback
+          notebook_task:
+            notebook_path: ../notebooks/05_despliegue.py

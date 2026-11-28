@@ -1,0 +1,39 @@
+# MLflow 3 deployment job: se ejecuta automáticamente cuando se crea una nueva
+# versión del modelo. Requiere los parámetros `model_name` y `model_version`.
+#   evaluation (04) -> Approval_Check (aprobación humana en la UI) -> deployment (05, canary)
+resources:
+  jobs:
+    model_deployment:
+      name: "[fraude-${var.schema}] 03 - deployment job (MLflow 3)"
+      tags:
+        proyecto: fraude
+        ambiente: ${var.schema}
+      max_concurrent_runs: 1
+      parameters:
+        - name: model_name
+          default: ${var.catalog}.${var.schema}.${var.model_name}
+        - name: model_version
+          default: ""
+      tasks:
+        - task_key: evaluation
+          notebook_task:
+            notebook_path: ../notebooks/04_validacion.py
+
+        - task_key: Approval_Check
+          depends_on:
+            - task_key: evaluation
+          max_retries: 0
+          notebook_task:
+            notebook_path: ../notebooks/aux_aprobacion.py
+            base_parameters:
+              approval_tag_name: Approval_Check
+
+        - task_key: deployment
+          depends_on:
+            - task_key: Approval_Check
+          notebook_task:
+            notebook_path: ../notebooks/05_despliegue.py
+            base_parameters:
+              action: canary
+              canary_pct: "10"
+              deploy_endpoint: "true"

@@ -1,0 +1,70 @@
+# =============================================================================
+# Bundle MLOps - Detección de fraude (Workshop)
+# Patrón "deploy code, not models": el mismo código se despliega en dev -> stage
+# -> prod; cada ambiente entrena, valida y despliega su propio modelo.
+#
+# Ambientes: un único catálogo y un esquema por ambiente (dev / stage / prod).
+# Catálogo por defecto: `lab_user` (laboratorio Vocareum), así el bundle se puede desplegar
+# desde la UI del workspace sin pasar variables. Azure DevOps usa otro catálogo con la
+# variable BUNDLE_CATALOG del variable group (-> BUNDLE_VAR_catalog). En un despliegue real
+# normalmente serían catálogos y/o workspaces distintos: solo cambian las variables.
+# =============================================================================
+bundle:
+  name: fraud-mlops
+
+include:
+  - resources/*.yml
+
+sync:
+  exclude:
+    - .venv
+    - .pytest_cache
+    - .ruff_cache
+    - "**/__pycache__"
+
+variables:
+  catalog:
+    description: >-
+      Catálogo de Unity Catalog. Por defecto lab_user (laboratorio). Para otro catálogo:
+      export BUNDLE_VAR_catalog=<catálogo> (en Azure DevOps: variable BUNDLE_CATALOG del variable group)
+    default: lab_user
+  schema:
+    description: Esquema del ambiente (dev / stage / prod)
+    default: dev
+  model_name:
+    description: Nombre corto del modelo registrado en UC
+    default: fraud_detector
+  online_store_name:
+    description: Nombre del online store (Lakebase) - solo guiones, sin "_"
+    default: fraud-online-store
+  git_sha:
+    description: Commit desplegado (lo inyecta Azure DevOps); trazabilidad para auditoría
+    default: local
+  schedule_pause_status:
+    description: PAUSED / UNPAUSED para los schedules (PAUSED por defecto para no gastar en el lab)
+    default: PAUSED
+
+targets:
+  dev:
+    default: true
+    mode: development
+    variables:
+      schema: dev
+
+  staging:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: stage
+    # En Azure DevOps, el pipeline se autentica como service principal, por lo
+    # que los jobs quedan como propiedad del SP. Si se requiere explícitamente:
+    # run_as:
+    #   service_principal_name: <application-id-del-SP>
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: prod

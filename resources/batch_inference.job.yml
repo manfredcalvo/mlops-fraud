@@ -1,0 +1,49 @@
+# Flujo diario: llegan transacciones nuevas -> se actualizan features -> scoring
+# batch con @Champion -> monitoreo (que puede disparar el reentrenamiento).
+resources:
+  jobs:
+    batch_inference:
+      name: "[fraude-${var.schema}] 05 - inferencia batch"
+      tags:
+        proyecto: fraude
+        ambiente: ${var.schema}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: model_name
+          default: ${var.model_name}
+        - name: online_store_name
+          default: ${var.online_store_name}
+        - name: inject_drift
+          default: "false"
+        - name: n_days
+          default: "1"
+      tasks:
+        # En producción esto sería el pipeline de ingesta; aquí simulamos la llegada de datos.
+        - task_key: simulate_ingestion
+          notebook_task:
+            notebook_path: ../notebooks/aux_simular_nuevas_transacciones.py
+
+        - task_key: refresh_features
+          depends_on:
+            - task_key: simulate_ingestion
+          notebook_task:
+            notebook_path: ../notebooks/02_feature_engineering.py
+
+        - task_key: batch_scoring
+          depends_on:
+            - task_key: refresh_features
+          notebook_task:
+            notebook_path: ../notebooks/06_inferencia_batch.py
+
+        - task_key: monitoring
+          depends_on:
+            - task_key: batch_scoring
+          run_job_task:
+            job_id: ${resources.jobs.monitoring.id}
+      schedule:
+        quartz_cron_expression: "0 0 7 * * ?"
+        timezone_id: America/Bogota
+        pause_status: ${var.schedule_pause_status}

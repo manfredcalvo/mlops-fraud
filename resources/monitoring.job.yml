@@ -1,0 +1,35 @@
+# Refresca el monitor de Lakehouse Monitoring y, si hay drift o el recall cae,
+# dispara el job de entrenamiento (reentrenamiento automático).
+resources:
+  jobs:
+    monitoring:
+      name: "[fraude-${var.schema}] 06 - monitoreo y reentrenamiento"
+      tags:
+        proyecto: fraude
+        ambiente: ${var.schema}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: drift_threshold
+          default: "0.2"
+      tasks:
+        - task_key: monitor
+          notebook_task:
+            notebook_path: ../notebooks/08_monitoreo.py
+
+        - task_key: drift_detected
+          depends_on:
+            - task_key: monitor
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.monitor.values.drift_detected}}"
+            right: "true"
+
+        - task_key: retrain
+          depends_on:
+            - task_key: drift_detected
+              outcome: "true"
+          run_job_task:
+            job_id: ${resources.jobs.model_training.id}
