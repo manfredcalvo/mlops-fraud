@@ -20,7 +20,7 @@ dbutils.library.restartPython()
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "lab_user", "Catálogo")
+dbutils.widgets.text("catalog", "", "Catálogo (vacío = el del usuario)")
 dbutils.widgets.text("schema", "dev", "Esquema (ambiente)")
 dbutils.widgets.text("model_name", "fraud_detector", "Modelo")
 dbutils.widgets.text("lookback_days", "7", "Ventana de días a puntuar")
@@ -79,10 +79,11 @@ if n > 0:
 
 # COMMAND ----------
 
-# MAGIC %sql
-# MAGIC -- Alertas de fraude por día (predicción vs. realidad)
-# MAGIC SELECT date(ts) AS dia, model_version, count(*) AS transacciones,
-# MAGIC        sum(prediction) AS alertas, sum(is_fraud) AS fraudes_reales,
-# MAGIC        sum(CASE WHEN prediction = 1 AND is_fraud = 1 THEN 1 ELSE 0 END) AS fraudes_detectados
-# MAGIC FROM IDENTIFIER(:catalog || '.' || :schema || '.fraud_predictions')
-# MAGIC GROUP BY ALL ORDER BY dia DESC
+# Alertas de fraude por día (predicción vs. realidad)
+display(spark.sql(f"""
+SELECT date(ts) AS dia, model_version, count(*) AS transacciones,
+       sum(prediction) AS alertas, sum(is_fraud) AS fraudes_reales,
+       sum(CASE WHEN prediction = 1 AND is_fraud = 1 THEN 1 ELSE 0 END) AS fraudes_detectados
+FROM {cfg.predictions_table}
+GROUP BY ALL ORDER BY dia DESC
+"""))

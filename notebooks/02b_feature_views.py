@@ -33,7 +33,7 @@ dbutils.library.restartPython()
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "lab_user", "Catálogo")
+dbutils.widgets.text("catalog", "", "Catálogo (vacío = el del usuario)")
 dbutils.widgets.text("schema", "dev", "Esquema (ambiente)")
 dbutils.widgets.text("online_store_name", "fraud-online-store", "Online store")
 dbutils.widgets.text("holdout_days", "14", "Días de prueba")

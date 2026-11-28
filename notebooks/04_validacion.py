@@ -28,7 +28,7 @@ dbutils.library.restartPython()
 
 # COMMAND ----------
 
-dbutils.widgets.text("model_name", "lab_user.dev.fraud_detector", "Modelo (nombre completo)")
+dbutils.widgets.text("model_name", "fraud_detector", "Modelo (corto, o nombre completo de UC)")
 dbutils.widgets.text("model_version", "", "Versión (vacío = última)")
 dbutils.widgets.text("holdout_days", "14", "Días recientes para validar")
 dbutils.widgets.text("min_test_roc_auc", "0.85", "Mínimo ROC-AUC (test)")

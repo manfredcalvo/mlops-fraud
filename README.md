@@ -24,7 +24,7 @@ flowchart LR
     CDS --> REL[PR main → release<br/>aprobadores + ticket] --> APR{{Aprobación ADO}} --> CDP[CD prod: deploy]
   end
 
-  subgraph DBX[Databricks · catálogo lab_user]
+  subgraph DBX[Databricks · catálogo del participante]
     direction TB
     DEV[(esquema dev)]:::env
     STG[(esquema stage)]:::env
@@ -61,11 +61,11 @@ flowchart LR
 
 | Target del bundle | Catálogo | Esquema | Quién despliega |
 |---|---|---|---|
-| `dev` (por defecto) | `lab_user`* | `dev` | Cada participante |
-| `staging` | `lab_user` | `stage` | Azure DevOps (o el participante, para simular CI/CD) |
-| `prod` | `lab_user` | `prod` | Azure DevOps con aprobación (o el participante, para simular) |
+| `dev` (por defecto) | el del participante* | `dev` | Cada participante |
+| `staging` | el del participante* | `stage` | Azure DevOps (o el participante, para simular CI/CD) |
+| `prod` | el del participante* | `prod` | Azure DevOps con aprobación (o el participante, para simular) |
 
-> \* `lab_user` es el valor por defecto del bundle, así se puede desplegar desde la UI del workspace sin pasar variables. Azure DevOps usa el catálogo del workspace de demo con la variable `BUNDLE_CATALOG` de sus variable groups.
+> \* Si no se indica el catálogo, cada notebook lo deriva del usuario que ejecuta, igual que Vocareum: `labuser123_456@vocareum.com` → `labuser123_456_vocareum_com`. Así el bundle se despliega desde la UI del workspace sin pasar variables. En ese caso el online store y el endpoint (únicos por workspace) llevan el sufijo del usuario (`labuser123-456`), para que varios participantes puedan compartir un workspace. Azure DevOps usa el catálogo del workspace de demo con la variable `BUNDLE_CATALOG` de sus variable groups.
 >
 > En una implementación real los ambientes serían catálogos y/o workspaces separados. Solo cambian las variables `catalog` y `schema` en `databricks.yml`.
 
@@ -92,7 +92,7 @@ Despliegue del bundle sin terminal: abra `databricks.yml` → panel **Deployment
 O desde una terminal (web terminal del workspace o local con el CLI configurado):
 
 ```bash
-# export BUNDLE_VAR_catalog=<catálogo>   # solo si no usa lab_user (p.ej. el catálogo del workspace de demo del instructor)
+# export BUNDLE_VAR_catalog=<catálogo>   # opcional: por defecto, el catálogo derivado del usuario (Vocareum)
 databricks bundle validate -t dev
 databricks bundle deploy -t dev
 databricks bundle run -t dev data_setup

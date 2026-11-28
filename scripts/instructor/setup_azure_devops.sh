@@ -33,7 +33,7 @@
 #   MAIN_MIN_REVIEWERS (1), RELEASE_MIN_REVIEWERS (2)
 #   ALLOW_SELF_APPROVAL=true  el voto del autor del PR cuenta (útil en una demo con una sola persona;
 #                             en un equipo real déjelo en false)
-#   BUNDLE_CATALOG (lab_user): catálogo de Unity Catalog para staging/prod;
+#   BUNDLE_CATALOG: catálogo de Unity Catalog para staging/prod (sin él, los pipelines fallan);
 #                             se agrega a los variable groups si falta
 #   Solo para crear variable groups nuevos: DATABRICKS_HOST, SP_APPLICATION_ID y
 #   DATABRICKS_CLIENT_SECRET (este último se lee del entorno y nunca se imprime).
@@ -47,7 +47,7 @@ DRY_RUN="${DRY_RUN:-0}"
 MAIN_MIN_REVIEWERS="${MAIN_MIN_REVIEWERS:-1}"
 RELEASE_MIN_REVIEWERS="${RELEASE_MIN_REVIEWERS:-2}"
 ALLOW_SELF_APPROVAL="${ALLOW_SELF_APPROVAL:-false}"
-BUNDLE_CATALOG="${BUNDLE_CATALOG:-lab_user}"
+BUNDLE_CATALOG="${BUNDLE_CATALOG:-}"
 ADO_RESOURCE="499b84ac-1321-427f-aa17-267ca6975798"   # recurso de Azure DevOps para tokens de AAD
 API="api-version=7.1-preview.1"
 
@@ -144,7 +144,9 @@ for vg in databricks-staging databricks-prod; do
   if [[ -n "$id" ]]; then
     vars="$(az pipelines variable-group show "${AZ[@]}" --id "$id" --query "keys(variables)" -o tsv | tr '\n' ' ')"
     ok "$vg ya existe (id $id): $vars"
-    if [[ " $vars " != *" BUNDLE_CATALOG "* ]]; then
+    if [[ " $vars " != *" BUNDLE_CATALOG "* && -z "$BUNDLE_CATALOG" ]]; then
+      todo "$vg: falta BUNDLE_CATALOG: vuelva a ejecutar con BUNDLE_CATALOG=<catálogo>"
+    elif [[ " $vars " != *" BUNDLE_CATALOG "* ]]; then
       todo "$vg: agregando BUNDLE_CATALOG=$BUNDLE_CATALOG"
       run az pipelines variable-group variable create "${AZ[@]}" --group-id "$id" --name BUNDLE_CATALOG --value "$BUNDLE_CATALOG"
     fi
@@ -156,7 +158,7 @@ for vg in databricks-staging databricks-prod; do
     if [[ "$DRY_RUN" != "1" ]]; then
       id="$(az pipelines variable-group create "${AZ[@]}" --name "$vg" --authorize false \
         --variables DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_CLIENT_ID="$SP_APPLICATION_ID" \
-        BUNDLE_CATALOG="$BUNDLE_CATALOG" --query id -o tsv)"
+        ${BUNDLE_CATALOG:+BUNDLE_CATALOG=$BUNDLE_CATALOG} --query id -o tsv)"
       if [[ -n "${DATABRICKS_CLIENT_SECRET:-}" ]]; then
         az pipelines variable-group variable create "${AZ[@]}" --group-id "$id" --name DATABRICKS_CLIENT_SECRET \
           --secret true --value "$DATABRICKS_CLIENT_SECRET" >/dev/null

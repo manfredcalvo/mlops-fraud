@@ -14,15 +14,33 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "lab_user", "Catálogo")
+dbutils.widgets.text("catalog", "", "Catálogo (vacío = el del usuario)")
 dbutils.widgets.text("schema", "dev", "Esquema (ambiente)")
+
+# COMMAND ----------
+
+import os
+import sys
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.getcwd(), "..", "src")))
+
+from pyspark.sql import functions as F
+
+from fraud_mlops.config import config_from_widgets
+
+cfg = config_from_widgets(dbutils)
+catalog, schema = cfg.catalog, cfg.schema
+
+# Las celdas SQL usan el catálogo y esquema resueltos (el catálogo puede venir derivado del usuario).
+spark.sql(f"USE CATALOG `{catalog}`")
+spark.sql(f"USE SCHEMA `{schema}`")
 
 # COMMAND ----------
 
 # MAGIC %sql
 # MAGIC -- Volumen diario y tasa de fraude
 # MAGIC SELECT date(ts) AS dia, count(*) AS transacciones, sum(is_fraud) AS fraudes, round(avg(is_fraud) * 100, 2) AS pct_fraude
-# MAGIC FROM IDENTIFIER(:catalog || '.' || :schema || '.transactions')
+# MAGIC FROM transactions
 # MAGIC GROUP BY ALL ORDER BY dia
 
 # COMMAND ----------
@@ -31,8 +49,8 @@ dbutils.widgets.text("schema", "dev", "Esquema (ambiente)")
 # MAGIC -- Fraude por categoría de comercio
 # MAGIC SELECT m.merchant_category, count(*) AS transacciones, round(avg(t.is_fraud) * 100, 2) AS pct_fraude,
 # MAGIC        round(avg(t.amount)) AS monto_promedio_cop
-# MAGIC FROM IDENTIFIER(:catalog || '.' || :schema || '.transactions') t
-# MAGIC JOIN IDENTIFIER(:catalog || '.' || :schema || '.merchants') m USING (merchant_id)
+# MAGIC FROM transactions t
+# MAGIC JOIN merchants m USING (merchant_id)
 # MAGIC GROUP BY ALL ORDER BY pct_fraude DESC
 
 # COMMAND ----------
@@ -40,14 +58,11 @@ dbutils.widgets.text("schema", "dev", "Esquema (ambiente)")
 # MAGIC %sql
 # MAGIC -- Fraude por hora del día e internacional
 # MAGIC SELECT hour_of_day, is_international, round(avg(is_fraud) * 100, 2) AS pct_fraude, count(*) AS transacciones
-# MAGIC FROM IDENTIFIER(:catalog || '.' || :schema || '.transactions')
+# MAGIC FROM transactions
 # MAGIC GROUP BY ALL ORDER BY hour_of_day, is_international
 
 # COMMAND ----------
 
-from pyspark.sql import functions as F
-
-catalog, schema = dbutils.widgets.get("catalog"), dbutils.widgets.get("schema")
 txns = spark.table(f"{catalog}.{schema}.transactions")
 display(txns.groupBy("is_fraud").agg(
     F.count("*").alias("n"),

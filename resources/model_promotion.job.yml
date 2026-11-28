@@ -8,7 +8,7 @@ resources:
         ambiente: ${var.schema}
       parameters:
         - name: model_name
-          default: ${var.catalog}.${var.schema}.${var.model_name}
+          default: ${var.catalog}.${var.schema}.${var.model_name}  # catálogo vacío -> ".dev.fraud_detector": se deriva del usuario
         - name: action
           default: promote # promote | rollback
         - name: deploy_endpoint

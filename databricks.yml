@@ -4,8 +4,9 @@
 # -> prod; cada ambiente entrena, valida y despliega su propio modelo.
 #
 # Ambientes: un único catálogo y un esquema por ambiente (dev / stage / prod).
-# Catálogo por defecto: `lab_user` (laboratorio Vocareum), así el bundle se puede desplegar
-# desde la UI del workspace sin pasar variables. Azure DevOps usa otro catálogo con la
+# Catálogo: si no se indica, cada notebook lo deriva del usuario que ejecuta, como lo crea
+# Vocareum (labuser123_456@vocareum.com -> labuser123_456_vocareum_com); así el bundle se
+# despliega desde la UI del workspace sin pasar variables. Azure DevOps lo pasa con la
 # variable BUNDLE_CATALOG del variable group (-> BUNDLE_VAR_catalog). En un despliegue real
 # normalmente serían catálogos y/o workspaces distintos: solo cambian las variables.
 # =============================================================================
@@ -25,9 +26,9 @@ sync:
 variables:
   catalog:
     description: >-
-      Catálogo de Unity Catalog. Por defecto lab_user (laboratorio). Para otro catálogo:
-      export BUNDLE_VAR_catalog=<catálogo> (en Azure DevOps: variable BUNDLE_CATALOG del variable group)
-    default: lab_user
+      Catálogo de Unity Catalog. Vacío = se deriva del usuario que ejecuta (catálogo de Vocareum).
+      Para otro catálogo: export BUNDLE_VAR_catalog=<catálogo> (en Azure DevOps: variable BUNDLE_CATALOG)
+    default: ""
   schema:
     description: Esquema del ambiente (dev / stage / prod)
     default: dev

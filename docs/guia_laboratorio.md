@@ -1,10 +1,12 @@
 # Guía del laboratorio · MLOps de detección de fraude
 
-**Ambiente**: catálogo `lab_user`, esquemas `dev`, `stage` y `prod`.
+**Ambiente**: su catálogo de Vocareum (se llama como su usuario: `labuser123_456@vocareum.com` → `labuser123_456_vocareum_com`), con los esquemas `dev`, `stage` y `prod`.
 **Cómputo**: serverless (no hay que crear clusters).
 **Duración estimada**: 3-4 horas.
 
-> Convención: todos los notebooks tienen widgets `catalog` (= `lab_user`) y `schema` (= `dev`). Cámbielos solo cuando la guía lo indique.
+> Convención: todos los notebooks tienen widgets `catalog` (vacío = **su catálogo**, derivado de su usuario) y `schema` (= `dev`). Cámbielos solo cuando la guía lo indique.
+>
+> El online store y el endpoint de serving son únicos por workspace, así que llevan **su sufijo de usuario** (`labuser123_456@vocareum.com` → `labuser123-456`): `fraud-online-store-<sufijo>` y `fraud-detector-dev-<sufijo>`. Cada notebook imprime al inicio el catálogo, el online store y el endpoint que usa.
 
 ---
 
@@ -12,10 +14,10 @@
 
 1. **Workspace → Create → Git folder** y pegue la URL del repositorio.
 2. Abra `notebooks/00_setup_y_datos` y presione **Run all** (cómputo: *Serverless*).
-3. Revise las tablas creadas en **Catalog → lab_user → dev**: `cards`, `merchants`, `transactions`.
+3. Revise las tablas creadas en **Catalog → `<su catálogo>` → dev**: `cards`, `merchants`, `transactions`.
 4. Opcional: `notebooks/01_exploracion` para entender los datos (desbalance ~1.5 %, señales de fraude).
 
-✅ **Checkpoint**: `SELECT count(*) FROM lab_user.dev.transactions` devuelve ~297 mil filas.
+✅ **Checkpoint**: `SELECT count(*) FROM <su catálogo>.dev.transactions` devuelve ~297 mil filas.
 
 ## Lab 1 · Feature Store offline + online (M-03) — 25 min
 
@@ -45,7 +47,7 @@ Requiere el preview **Feature Views** habilitado en el workspace (página *Previ
    - En el run `best_model`: métricas `test_*`, artefactos de evaluación (matriz de confusión), tag `git_sha`.
 3. En **Catalog → Models → `fraud_detector`**: versión 1, descripción (model card) y tags.
 
-✅ **Checkpoint**: existe `lab_user.dev.fraud_detector` versión 1.
+✅ **Checkpoint**: existe `<su catálogo>.dev.fraud_detector` versión 1.
 
 ## Lab 3 · Validación y alias Challenger (M-04) — 20 min
 
@@ -60,8 +62,8 @@ Requiere el preview **Feature Views** habilitado en el workspace (página *Previ
 
 1. Ejecute `notebooks/05_despliegue` con `action = canary`.
    - Como no hay `Champion`, la versión 1 pasa a **Champion** y recibe 100 % del tráfico.
-   - La creación del endpoint `fraud-detector-dev` tarda ~15-20 min: mientras tanto continúe con el Lab 5.
-2. Cuando esté listo: **Serving → fraud-detector-dev → Query endpoint** y envíe:
+   - La creación del endpoint `fraud-detector-dev-<sufijo>` tarda ~15-20 min: mientras tanto continúe con el Lab 5.
+2. Cuando esté listo: **Serving → fraud-detector-dev-<sufijo> → Query endpoint** y envíe:
    ```json
    {"dataframe_records": [{"card_id": "C000123", "merchant_id": "M00042", "amount": 4500000,
      "channel": "online", "is_international": 1, "hour_of_day": 3}]}
@@ -81,7 +83,7 @@ Requiere el preview **Feature Views** habilitado en el workspace (página *Previ
 Todo se hace desde la **UI del workspace**: no se necesita terminal ni instalar el CLI.
 
 1. Abra `databricks.yml` en la carpeta del repo: el workspace la reconoce como **bundle**.
-   - Revise `variables` (`catalog = lab_user`, `schema = dev`) y `targets` (`dev`, `staging`, `prod`).
+   - Revise `variables` (`catalog` vacío = su catálogo, `schema = dev`) y `targets` (`dev`, `staging`, `prod`).
    - Revise un job en `resources/`, p.ej. `model_training.job.yml`: el mismo notebook del Lab 2, ahora como código.
 2. Abra el panel **Deployments** (ícono 🚀 a la izquierda) → target **`dev`** → **Deploy** → confirme.
    El resultado aparece en **Project output**, y los recursos en **Bundle resources**.
@@ -100,7 +102,7 @@ Todo se hace desde la **UI del workspace**: no se necesita terminal ni instalar 
    - `evaluation` ✅ → `Approval_Check` ❌ (*esperando aprobación*).
 2. Apruebe: **Catalog → fraud_detector → versión 2 → Approve** (o agregue el tag `Approval_Check = Approved`).
 3. En el run del deployment job: **Repair run** → `Approval_Check` y `deployment` se ejecutan.
-4. El endpoint ahora sirve **Champion v1 (90 %) / Challenger v2 (10 %)**. Revíselo en **Serving → fraud-detector-dev**.
+4. El endpoint ahora sirve **Champion v1 (90 %) / Challenger v2 (10 %)**. Revíselo en **Serving → fraud-detector-dev-<sufijo>**.
 5. Promueva: en **Bundle resources**, ▶ junto a **`model_promotion`** → v2 pasa a **Champion** con 100 %.
    - Rollback: **Jobs & Pipelines → `[fraude-dev] 04 - promoción / rollback`** → **Run now with different parameters** → `action = rollback`.
 
@@ -127,7 +129,7 @@ El instructor muestra esto con Azure DevOps. Usted puede reproducir lo que hace 
 1. Panel **Deployments** → target **`staging`** → **Deploy**.
 2. En **Bundle resources**, ejecute en orden ▶ `data_setup` → `feature_engineering` → `model_training`.
 
-Observe que en `lab_user.stage` se entrena **otro** modelo con el **mismo código** → *deploy code, not models*.
+Observe que en `<su catálogo>.stage` se entrena **otro** modelo con el **mismo código** → *deploy code, not models*.
 Con target `staging` (modo *production*) el editor no permite modificar los recursos desplegados: los cambios entran por código.
 
 ## Limpieza
@@ -141,7 +143,7 @@ Ejecute `notebooks/99_limpieza` (en cada esquema que usó) y, en el panel **Depl
 | Síntoma | Solución |
 |---|---|
 | No aparece el panel **Deployments** | La carpeta debe tener `databricks.yml` en la raíz (y ser un Git folder). Alternativa: ejecute los notebooks uno por uno (ver abajo). |
-| `Catalog '...' not found` al desplegar | El bundle usa `lab_user` por defecto: verifique que el catálogo exista y que no se haya cambiado `catalog` en `databricks.yml`. |
+| `Catalog '...' not found` | El catálogo se deriva de su usuario: compare el catálogo impreso por el notebook con el que ve en **Catalog**. Si es distinto, escríbalo en el widget `catalog` (o en `variables.catalog` de `databricks.yml` para los jobs). |
 | `ModuleNotFoundError: fraud_mlops` | El notebook debe ejecutarse desde la carpeta `notebooks/` del repo (usa `../src`). |
 | El endpoint falla al crearse | Verifique que `card_features_online` y `merchant_features_online` existan (Lab 1). |
 | `Approval_Check` falla | Es lo esperado hasta aprobar la versión; luego use **Repair run**. |

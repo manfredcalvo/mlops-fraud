@@ -25,11 +25,12 @@ Controles:
 
 1. **Settings → Identity and access → Service principals → Add** (por ejemplo `sp-ado-mlops`). Anote el **Application ID**.
 2. En el service principal: **Secrets → Generate secret** (OAuth M2M). Guarde el *client secret*.
-3. Permisos en Unity Catalog (o use el script):
+3. Permisos en Unity Catalog y en el online store (o use el script):
    ```bash
    pip install databricks-sdk
    python scripts/instructor/setup_workspace.py --profile <perfil> --catalog <catálogo> --sp-application-id <APPLICATION_ID>
    ```
+   El script otorga `USE CATALOG`, los privilegios de los esquemas `stage` y `prod`, y **CAN_USE** sobre el online store `fraud-online-store` (proyecto Lakebase). Sin este último, `feature_engineering` falla al publicar con `PermissionDenied: ... 'Can Use' or 'Can Manage' for Database project`. El store lo crea el notebook 02 en la primera ejecución de dev: si aún no existe, ejecute el script de nuevo después. Manualmente: **Compute → Lakebase → fraud-online-store → Permissions** → agregue el SP con *Can use*.
 4. Asegúrese de que el SP tenga el entitlement **Workspace access** y pueda usar cómputo serverless.
 
 > Recomendado en producción: un SP por ambiente (staging / prod), y federación de identidad (workload identity) en lugar de secretos.
@@ -43,7 +44,7 @@ Cree dos grupos, `databricks-staging` y `databricks-prod`, con:
 | `DATABRICKS_HOST` | `https://<workspace>.cloud.databricks.com` | no |
 | `DATABRICKS_CLIENT_ID` | Application ID del SP | no |
 | `DATABRICKS_CLIENT_SECRET` | Secret OAuth del SP | **sí** |
-| `BUNDLE_CATALOG` | Catálogo de Unity Catalog, p.ej. `<catálogo_demo>` (el bundle usa `lab_user` por defecto) | no |
+| `BUNDLE_CATALOG` | Catálogo de Unity Catalog, p.ej. `<catálogo_demo>` (sin ella, el catálogo se derivaría del usuario del service principal y fallaría) | no |
 
 Las variables secretas no se exponen automáticamente: los pipelines las mapean en `env:` (ver `templates/bundle-deploy.yml`). `BUNDLE_CATALOG` también se mapea explícitamente a `BUNDLE_VAR_catalog`, porque Azure DevOps expone las variables en mayúsculas y el CLI espera ese nombre exacto. **Si falta, los pipelines usan el literal `$(BUNDLE_CATALOG)` como catálogo y fallan**: créela antes de mergear (el script de la sección 5b la agrega).
 

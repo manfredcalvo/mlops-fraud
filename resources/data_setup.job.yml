@@ -3,7 +3,7 @@ resources:
   jobs:
     data_setup:
       name: "[fraude-${var.schema}] 00 - setup de datos"
-      description: Genera datos sintéticos de transacciones en ${var.catalog}.${var.schema}
+      description: "Genera datos sintéticos de transacciones en el esquema ${var.schema} (catálogo: parámetro catalog; vacío = el del usuario)"
       tags:
         proyecto: fraude
         ambiente: ${var.schema}

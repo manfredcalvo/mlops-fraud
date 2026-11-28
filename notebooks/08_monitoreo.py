@@ -23,7 +23,7 @@ dbutils.library.restartPython()
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "lab_user", "Catálogo")
+dbutils.widgets.text("catalog", "", "Catálogo (vacío = el del usuario)")
 dbutils.widgets.text("schema", "dev", "Esquema (ambiente)")
 dbutils.widgets.text("drift_threshold", "0.2", "Umbral de drift (PSI / Jensen-Shannon)")
 dbutils.widgets.text("min_recall", "0.35", "Recall mínimo diario antes de reentrenar")

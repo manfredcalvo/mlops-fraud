@@ -8,7 +8,7 @@
 | 1 semana antes | Configurar Azure DevOps en su workspace de demo ([azure_devops_setup.md](azure_devops_setup.md)) y ejecutar el pipeline completo una vez. |
 | 1 día antes | En el workspace de demo, ejecutar `data_setup`, `feature_engineering`, `model_training` y aprobar una versión en `dev`, `stage` y `prod`, para tener el endpoint ya creado (tarda 15-20 min). |
 | 1 día antes | Publicar el repositorio (URL accesible desde Vocareum) para los Git folders. |
-| Día del workshop | Verificar que los participantes ven `lab_user.dev/stage/prod`. |
+| Día del workshop | Verificar que cada participante ve su catálogo (`labuser…_vocareum_com`) con los esquemas `dev`, `stage` y `prod`. |
 
 ## Agenda sugerida (≈4 h)
 

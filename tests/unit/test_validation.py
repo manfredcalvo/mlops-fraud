@@ -85,3 +85,61 @@ def test_preprocessor_handles_pandas_nullable_ints():
     out = build_preprocessor(["txn_count_7d", "amount"], ["channel"]).fit_transform(df)
     assert out.shape[0] == 3
     assert float(out[1, 0]) == -1.0  # nulo -> centinela "sin historial"
+
+
+def test_catalog_from_user_vocareum():
+    from fraud_mlops.config import catalog_from_user
+
+    assert catalog_from_user("labuser18651433_1795876722@vocareum.com") == "labuser18651433_1795876722_vocareum_com"
+    assert catalog_from_user("  Ana.Perez-1@Empresa.co ") == "ana_perez_1_empresa_co"
+
+
+def test_parse_config_derives_empty_catalog_from_user():
+    import pytest
+
+    from fraud_mlops.config import needs_user, parse_config
+
+    user = "labuser1_2@vocareum.com"
+    # Widget de catálogo vacío
+    assert parse_config("", "dev", "fraud_detector", user_name=user).catalog == "labuser1_2_vocareum_com"
+    # Nombre completo con catálogo vacío (default del bundle sin BUNDLE_VAR_catalog)
+    cfg = parse_config("", "x", ".stage.fraud_detector", user_name=user)
+    assert cfg.model_name == "labuser1_2_vocareum_com.stage.fraud_detector"
+    # Un catálogo explícito (Azure DevOps) tiene prioridad y no necesita usuario
+    assert parse_config("demo_cat", "dev", "fraud_detector").catalog == "demo_cat"
+    assert parse_config("", "x", "demo_cat.prod.fraud_detector").catalog == "demo_cat"
+    assert needs_user("", "fraud_detector") and needs_user("", ".dev.fraud_detector")
+    assert not needs_user("demo_cat", "fraud_detector") and not needs_user("", "demo_cat.dev.fraud_detector")
+    with pytest.raises(ValueError):
+        parse_config("", "dev", "fraud_detector")
+
+
+def test_user_suffix_dns_safe_and_bounded():
+    from fraud_mlops.config import user_suffix
+
+    assert user_suffix("labuser18651433_1795876722@vocareum.com") == "labuser18651433-1795876722"
+    assert user_suffix("Ana.Perez@empresa.co") == "ana-perez"
+    long_a = user_suffix("a" * 40 + "x@vocareum.com")
+    long_b = user_suffix("a" * 40 + "y@vocareum.com")
+    assert len(long_a) <= 30 and long_a != long_b  # recortado + hash: sigue siendo único
+
+
+def test_per_user_names_only_with_the_users_own_catalog():
+    from fraud_mlops.config import parse_config
+
+    user = "labuser18651433_1795876722@vocareum.com"
+    own = "labuser18651433_1795876722_vocareum_com"
+    sfx = "labuser18651433-1795876722"
+    # Catálogo derivado (widget vacío) -> nombres por usuario
+    cfg = parse_config("", "dev", "fraud_detector", user_name=user)
+    assert cfg.endpoint_name == f"fraud-detector-dev-{sfx}"
+    assert cfg.online_store_name == f"fraud-online-store-{sfx}"
+    # Mismo resultado cuando el deployment job envía el nombre completo (catálogo "explícito")
+    cfg = parse_config("", "x", f"{own}.dev.fraud_detector", user_name=user)
+    assert cfg.endpoint_name == f"fraud-detector-dev-{sfx}"
+    assert len(cfg.endpoint_name) <= 63 and len(cfg.online_store_name) <= 63
+    # Catálogo compartido (demo / Azure DevOps): sin sufijo, aunque se conozca el usuario
+    cfg = parse_config("demo_cat", "stage", "fraud_detector", user_name=user)
+    assert (cfg.endpoint_name, cfg.online_store_name) == ("fraud-detector-stage", "fraud-online-store")
+    cfg = parse_config("demo_cat", "prod", "fraud_detector")
+    assert cfg.endpoint_name == "fraud-detector-prod"

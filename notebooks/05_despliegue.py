@@ -27,7 +27,7 @@ dbutils.library.restartPython()
 
 # COMMAND ----------
 
-dbutils.widgets.text("model_name", "lab_user.dev.fraud_detector", "Modelo (nombre completo)")
+dbutils.widgets.text("model_name", "fraud_detector", "Modelo (corto, o nombre completo de UC)")
 dbutils.widgets.text("model_version", "", "Versión (vacío = alias Challenger)")
 dbutils.widgets.dropdown("action", "canary", ["canary", "promote", "rollback"], "Acción")
 dbutils.widgets.text("canary_pct", "10", "% de tráfico canary")
@@ -126,7 +126,7 @@ print(f"Después -> Champion: {champion} | Challenger: {challenger}")
 # COMMAND ----------
 
 # MAGIC %md ## Actualizar el endpoint de Model Serving
-# MAGIC Endpoint `fraud-detector-<ambiente>` con *scale-to-zero*. La primera creación puede tardar ~15-20 min.
+# MAGIC Endpoint `fraud-detector-<ambiente>` (con el sufijo del usuario si el catálogo es el suyo, p.ej. en Vocareum) con *scale-to-zero*. La primera creación puede tardar ~15-20 min.
 
 # COMMAND ----------
 

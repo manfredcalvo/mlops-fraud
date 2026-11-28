@@ -14,16 +14,23 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("model_name", "lab_user.dev.fraud_detector", "Modelo (nombre completo)")
+dbutils.widgets.text("model_name", "fraud_detector", "Modelo (corto, o nombre completo de UC)")
 dbutils.widgets.text("model_version", "", "Versión")
 dbutils.widgets.text("approval_tag_name", "Approval_Check", "Nombre del tag de aprobación")
 
 # COMMAND ----------
 
+import os
+import sys
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.getcwd(), "..", "src")))
+
 from mlflow import MlflowClient
 
+from fraud_mlops.config import config_from_widgets
+
 client = MlflowClient(registry_uri="databricks-uc")
-model_name = dbutils.widgets.get("model_name")
+model_name = config_from_widgets(dbutils).model_name  # nombre completo (deriva el catálogo si hace falta)
 model_version = dbutils.widgets.get("model_version").strip()
 if not model_version:  # p.ej. un "repair run" sin parámetros: se usa la versión validada (@Challenger)
     model_version = client.get_model_version_by_alias(model_name, "Challenger").version

@@ -14,7 +14,7 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "lab_user", "Catálogo")
+dbutils.widgets.text("catalog", "", "Catálogo (vacío = el del usuario)")
 dbutils.widgets.text("schema", "dev", "Esquema (ambiente)")
 dbutils.widgets.text("n_days", "1", "Días nuevos")
 dbutils.widgets.text("txns_per_day", "3300", "Transacciones por día")

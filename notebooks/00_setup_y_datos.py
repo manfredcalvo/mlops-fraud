@@ -5,7 +5,7 @@
 # MAGIC **Módulo M-01 · Visión general de ML en Databricks**
 # MAGIC
 # MAGIC Este notebook prepara el ambiente del laboratorio:
-# MAGIC 1. Verifica el esquema del ambiente (`lab_user.dev`, `lab_user.stage` o `lab_user.prod`) y crea un volumen de trabajo.
+# MAGIC 1. Verifica el esquema del ambiente (`<catálogo>.dev`, `.stage` o `.prod`; si el widget `catalog` está vacío, el catálogo se deriva del usuario, como lo crea Vocareum) y crea un volumen de trabajo.
 # MAGIC 2. Genera datos **sintéticos** de transacciones con tarjeta (~300 mil transacciones, ~1.5 % de fraude, montos en COP).
 # MAGIC 3. Los guarda como tablas Delta gobernadas por Unity Catalog.
 # MAGIC
@@ -23,7 +23,7 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalog", "lab_user", "Catálogo")
+dbutils.widgets.text("catalog", "", "Catálogo (vacío = el del usuario)")
 dbutils.widgets.text("schema", "dev", "Esquema (ambiente)")
 dbutils.widgets.text("n_days", "90", "Días de historia")
 dbutils.widgets.text("txns_per_day", "3300", "Transacciones por día")
@@ -48,7 +48,7 @@ print(f"Ambiente: {cfg.prefix}")
 # COMMAND ----------
 
 # MAGIC %md ## 1. Esquema y volumen
-# MAGIC En el laboratorio los esquemas `dev`, `stage` y `prod` ya existen dentro de `lab_user`; el `CREATE ... IF NOT EXISTS` es idempotente.
+# MAGIC En el laboratorio los esquemas `dev`, `stage` y `prod` ya existen dentro del catálogo del participante; el `CREATE ... IF NOT EXISTS` es idempotente.
 
 # COMMAND ----------
 
@@ -103,7 +103,8 @@ display(spark.table(cfg.transactions_table).limit(10))
 
 # COMMAND ----------
 
-# MAGIC %sql
-# MAGIC SELECT channel, count(*) AS transacciones, round(avg(is_fraud) * 100, 2) AS pct_fraude
-# MAGIC FROM IDENTIFIER(:catalog || '.' || :schema || '.transactions')
-# MAGIC GROUP BY channel ORDER BY pct_fraude DESC
+display(spark.sql(f"""
+SELECT channel, count(*) AS transacciones, round(avg(is_fraud) * 100, 2) AS pct_fraude
+FROM {cfg.transactions_table}
+GROUP BY channel ORDER BY pct_fraude DESC
+"""))

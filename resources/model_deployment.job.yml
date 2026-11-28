@@ -11,7 +11,7 @@ resources:
       max_concurrent_runs: 1
       parameters:
         - name: model_name
-          default: ${var.catalog}.${var.schema}.${var.model_name}
+          default: ${var.catalog}.${var.schema}.${var.model_name}  # catálogo vacío -> ".dev.fraud_detector": se deriva del usuario
         - name: model_version
           default: ""
       tasks:
