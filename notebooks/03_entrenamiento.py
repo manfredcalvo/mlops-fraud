@@ -46,6 +46,7 @@ import numpy as np
 import optuna
 from databricks.feature_engineering import FeatureEngineeringClient, FeatureLookup
 from mlflow import MlflowClient
+from mlflow.exceptions import MlflowException
 from pyspark.sql import functions as F
 from sklearn.model_selection import train_test_split
 
@@ -165,9 +166,25 @@ MODEL_CARD = (
 deployment_job_id = dbutils.widgets.get("deployment_job_id").strip() or None
 try:
     client.get_registered_model(cfg.model_name)
-    client.update_registered_model(cfg.model_name, description=MODEL_CARD, deployment_job_id=deployment_job_id)
-except Exception:
+    exists = True
+except MlflowException as e:
+    if e.error_code != "RESOURCE_DOES_NOT_EXIST":
+        raise
+    exists = False
+
+if not exists:
     client.create_registered_model(cfg.model_name, description=MODEL_CARD, deployment_job_id=deployment_job_id)
+else:
+    try:
+        client.update_registered_model(cfg.model_name, description=MODEL_CARD, deployment_job_id=deployment_job_id)
+    except MlflowException as e:
+        # El modelo ya está vinculado a OTRO deployment job (p.ej. el bundle se redesplegó con otro nombre
+        # y el job es nuevo): UC exige desvincular el anterior ("") antes de vincular el nuevo.
+        if "clearing the existing one" not in str(e):
+            raise
+        print("El modelo estaba vinculado a otro deployment job: se desvincula y se vincula el actual")
+        client.update_registered_model(cfg.model_name, deployment_job_id="")
+        client.update_registered_model(cfg.model_name, description=MODEL_CARD, deployment_job_id=deployment_job_id)
 if deployment_job_id:
     print(f"Modelo vinculado al deployment job {deployment_job_id}")
 
