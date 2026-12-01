@@ -16,45 +16,66 @@ para un modelo de **detección de fraude en transacciones con tarjeta**:
 
 ## Arquitectura
 
+![Arquitectura de la solución](docs/diagrams/arquitectura_mlops.png)
+
+> Editable: [`docs/diagrams/arquitectura_mlops.drawio`](docs/diagrams/arquitectura_mlops.drawio) (draw.io / diagrams.net; Lucidchart: *File → Import*). También en [SVG](docs/diagrams/arquitectura_mlops.svg) para presentaciones.
+
+**Ambientes y CI/CD.** El mismo bundle se despliega en los tres ambientes; solo cambian el esquema y quién despliega.
+
 ```mermaid
 flowchart LR
-  subgraph ADO[Azure DevOps - demo del instructor]
-    PR[Pull Request] --> CI[CI: pytest + bundle validate]
-    CI --> MAIN[merge a main] --> CDS[CD staging: deploy + pruebas de integración]
-    CDS --> REL[PR main → release<br/>aprobadores + ticket] --> APR{{Aprobación ADO}} --> CDP[CD prod: deploy]
+  subgraph ADO[Azure DevOps · demo del instructor]
+    direction LR
+    FB[feature branch] --> PR[PR a main<br/>CI: lint + pytest + bundle validate]
+    PR --> MAIN[merge a main] --> CDS[cd-staging<br/>deploy + pruebas de integración]
+    MAIN -.-> REL[PR main → release<br/>revisores + work item]
+    REL --> CDP[cd-prod<br/>verify_release → aprobación → deploy]
   end
 
-  subgraph DBX[Databricks · catálogo del participante]
-    direction TB
-    DEV[(esquema dev)]:::env
-    STG[(esquema stage)]:::env
-    PRD[(esquema prod)]:::env
+  subgraph LAB[Participantes · Vocareum]
+    UI[Git folder desde GitHub<br/>panel Deployments → Deploy]
   end
-  CDS -. bundle deploy -t staging .-> STG
-  CDP -. bundle deploy -t prod .-> PRD
-  Participantes -. bundle deploy -t dev .-> DEV
+
+  subgraph DBX[Databricks · Unity Catalog]
+    direction TB
+    DEV[(dev)]:::env
+    STG[(stage)]:::env
+    PRD[(prod)]:::env
+  end
+
+  UI -- "target dev<br/>catálogo del participante" --> DEV
+  CDS -- "target staging<br/>service principal" --> STG
+  CDP -- "target prod<br/>service principal" --> PRD
 
   classDef env fill:#eef,stroke:#447
 ```
 
-Flujo dentro de cada ambiente (esquema):
+> Catálogo: en el laboratorio se deriva del usuario (`labuser123_456@vocareum.com` → `labuser123_456_vocareum_com`) y el online store y el endpoint llevan su sufijo; en Azure DevOps es el catálogo compartido del instructor (variable `BUNDLE_CATALOG`).
+
+**Ciclo de vida del modelo** (igual en cada ambiente):
 
 ```mermaid
 flowchart LR
-  T[transactions] --> FE[02 feature engineering<br/>card_features · merchant_features]
+  T[(transactions)] --> FE[02 feature engineering<br/>card_features · merchant_features]
   FE --> OS[(Online store<br/>Lakebase)]
   FE --> TR[03 entrenamiento<br/>MLflow 3 + Optuna]
-  TR -->|nueva versión| DJ
+  TR -->|nueva versión| UC[(Unity Catalog<br/>fraud_detector · model card · linaje)]
+  UC --> DJ
+
   subgraph DJ[MLflow deployment job]
-    EV[04 evaluación<br/>alias Challenger] --> AP[Approval_Check<br/>aprobación humana] --> DP[05 despliegue canary]
+    EV[04 evaluación<br/>@Challenger] --> AP{{Approval_Check<br/>aprobación humana}} --> DP[05 despliegue canary]
   end
-  DP --> EP[Endpoint fraud-detector-ENV<br/>Champion 90% / Challenger 10%]
-  OS --> EP
-  PROMO[job promoción] -->|Challenger → Champion| EP
-  T --> BI[06 batch @Champion] --> P[fraud_predictions]
+
+  DP --> EP[Model Serving<br/>fraud-detector-ENV · Champion 90 % / Challenger 10 %]
+  OS -. lookup de features .-> EP
+  EP --> IT[(inference tables<br/>AI Gateway)]
+  PROMO[job promoción / rollback] -->|Challenger → Champion| EP
+
+  T --> BI[06 batch @Champion] --> P[(fraud_predictions)]
   T --> ST[07 streaming @Champion]
-  P --> MON[08 monitoreo<br/>drift + recall]
+  P --> MON[08 monitoreo<br/>drift vs. baseline]
   MON -->|drift_detected| TR
+  UC --> AUD[09 gobierno<br/>evidencia para auditoría]
 ```
 
 ## Ambientes del laboratorio

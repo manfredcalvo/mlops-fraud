@@ -10,20 +10,25 @@
 | 1 día antes | Publicar el repositorio (URL accesible desde Vocareum) para los Git folders. |
 | Día del workshop | Verificar que cada participante ve su catálogo (`labuser…_vocareum_com`) con los esquemas `dev`, `stage` y `prod`. |
 
-## Agenda sugerida (≈4 h)
+## Agenda sugerida (4 h)
 
 | Bloque | Labs | Módulos | Tiempo |
 |---|---|---|---|
-| Introducción + arquitectura MLOps | — (presentación) | M-01, M-05 | 20 min |
-| Datos y features | Lab 0, Lab 1 (+ Lab 1b opcional: Feature Views) | M-01, M-03 | 40-60 min |
-| Experimentación y registro | Lab 2, Lab 3 | M-02, M-04 | 50 min |
-| Serving e inferencia | Lab 4, Lab 5 | M-06, M-07 | 45 min |
+| Contexto: caso de uso y arquitectura | — (presentación + [diagrama](diagrams/arquitectura_mlops.png)) | M-01, M-05 | 10 min |
+| Datos y Feature Store | Lab 0, Lab 1 | M-01, M-03 | 35 min |
+| Experimentación y Model Registry | Lab 2, Lab 3 | M-02, M-04 | 45 min |
+| Model Serving e inferencia | Lab 4, Lab 5 | M-06, M-07 | 40 min |
 | *Pausa* | | | 15 min |
-| Bundles + deployment job | Lab 6, Lab 7 | M-04, M-05 | 50 min |
-| **Demo CI/CD Azure DevOps** (instructor) | — | M-05 | 20 min |
-| Monitoreo + gobierno | Lab 8, Lab 9 | M-08 | 35 min |
+| Todo como código: bundles y deployment job | Lab 6, Lab 7 | M-04, M-05 | 45 min |
+| **Demo CI/CD Azure DevOps** (instructor) | — | M-05 | 15 min |
+| Monitoreo, reentrenamiento y gobierno | Lab 8, Lab 9 | M-08 | 35 min |
 
-Tip: lance el Lab 4 (creación del endpoint) **antes** del Lab 5 para aprovechar la espera de ~15-20 min.
+Para cumplir los tiempos:
+- **Contexto**: caso de uso, diagrama de arquitectura y logística (acceso a Vocareum, repo, catálogo de cada participante).
+- **Lab 1b** (Feature Views) queda fuera del tiempo: menciónelo como opcional.
+- **Lab 4**: lance la creación del endpoint **antes** del Lab 5 para aprovechar la espera de ~15-20 min; el streaming (Lab 5) es opcional.
+- **Lab 7**: después de aprobar, revise si el deployment job ya continuó solo antes de usar *Repair run*.
+- **Lab 8**: lance el run con `inject_drift = true` al inicio del bloque y cubra el Lab 9 mientras termina el refresh del monitor (5-10 min).
 
 ## Mensajes clave por bloque
 
